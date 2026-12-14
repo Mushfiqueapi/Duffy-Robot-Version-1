@@ -102,15 +102,25 @@ async def stt(
     if response.status_code >= 400:
         raise HTTPException(status_code=502, detail=f"Wit.ai error: {response.text[:500]}")
     # Wit.ai may return newline-delimited JSON; use the final JSON object.
+
+    # Wit.ai may return newline-delimited JSON.
     import json
+
     text_value = ""
+
     for line in response.text.splitlines():
         try:
             obj = json.loads(line)
-            if obj.get("text"):
-                text_value = obj["text"]
+
+            # Wit.ai speech response commonly uses "_text"
+            recognized = obj.get("_text") or obj.get("text") or ""
+
+            if recognized.strip():
+                text_value = recognized.strip()
+
         except json.JSONDecodeError:
             continue
+
     return {"text": text_value}
 
 @app.post("/tts")
